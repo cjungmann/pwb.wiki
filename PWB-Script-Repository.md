@@ -2,15 +2,32 @@ I have established a protocol for extending and supplementing `pwb` features thr
 
 The `pwb` builtin is not a complete design tool.  It is intended to perform certain actions that are hard to implement in Bash script.  I have been creating a small library of Bash script fragments that fill the gap between what `pwb` does and what is needed for a useful application.
 
-I am calling them _scriptlets_ because they are Bash script code, but not executable.  They are designed to be _sourced_ (included with a source script command) in other projects.  Each scriptlet contains a function with the same name as the scriptlet.  Functions that support the scriptlet function are often nested within the function to minimize the possibility of name collisions.
+## Scriptlets
 
-The scriptlets are installed in `/usr/local/lib/pwb_sources`.  There is a script likewise named _pwb_sources_ that is used in project scripts to source the scriptlets in the project.
+Scriptlets are Bash code fragments.  They contain Bash code, but are not executable and do not contain a _shebang_.  
+
+- implement features with Bash script that are not included in `pwb` command api
+- are named after the one public function contained in the file.
+- self-documenting through `pwb_sources` function.
+- are often interdependent, relying on other scriptlets.
+- installed in `/usr/local/lib/pwb_sources`
+
+## pwb_sources command
+This command manages the scriptlets.  It can be used on the command line and in Bash scripts.
 
 ## Example:
 ~~~sh
 #!/usr/bin/env bash
 enable pwb
-source <( pwb_sources pwb_exit_on_error pwb_show_message )
-~~~include the named scriptlets
-The script fragment shows how scriptlets are sourced into a project.  `pwb_sources` will generate code that will load the named scriptlets if the functions they host have not yet been loaded.  This allows scriptlets to be interdependent without sourcing multiple copies of functions.
+source <( pwb_sources \
+               pwb_exit_on_error \
+               pwb_read_args     \
+               pwb_show_message )
+
+# code continues
+~~~
+
+The script fragment shows how scriptlets are sourced into a project.  `pwb_sources` will generate code that will load the named scriptlets if the functions they host have not yet been loaded.  This allows scriptlets to be interdependent without sourcing multiple copies of functions.  For example, the `pwb_exit_on_error` function may be used by many other scriptlets.  Scriptlets that need `pwb_exit_on_error` will include, as in the example, a call to `pwb_sources` to load `pwb_exit_on_error` with any other necessary functions names.  If the function has already been loaded by the project or by other scriptlets, it will not be loaded again.
+
+The scriptlets are found in the project under directory `pwb_sources.d`.  
 
